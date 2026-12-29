@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="154" height="44" viewBox="0 0 154 44" role="img" aria-labelledby="label">
+  <title id="label">Try it live</title>
+  <rect x=".5" y=".5" width="153" height="43" rx="8" fill="#ffbd55" stroke="#d8952f"/>
+  <g fill="#201802">
+    <path d="M22 14.5q0-1.6 1.5-.8l12 7.5q1.2.8 0 1.6l-12 7.5q-1.5.8-1.5-.8Z"/>
+    <text x="88" y="28" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle">Try it live</text>
+  </g>
+</svg>

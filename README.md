@@ -1,25 +1,40 @@
 # OBD Replay
 
-Test Python OBD-II clients without a car or adapter. Replay simulated
-ELM327 replies, delays, and timeouts.
+Test Python OBD-II clients without a car or adapter. Simulate ELM327 replies,
+delays and timeouts in your browser, then replay the same requests in Python.
 
-What happens if your client waits 250 milliseconds for a reply and the adapter
-takes 850? OBD Replay lets you reproduce that exact delay on every test run.
-A virtual clock advances as you read, so the simulator never has to sleep.
+[![Try it live](docs/images/try-it-live.svg)](https://sigolnikov.github.io/obd-replay/)
 
-## Try the dashboard without installing Python
+[Download the offline dashboard](https://github.com/Sigolnikov/obd-replay/releases/latest/download/obd-replay.html) · [Python quick start](#try-the-python-demo) · [Report a problem](https://github.com/Sigolnikov/obd-replay/issues/new/choose)
 
-Download **obd-replay.html** from the release and open it in your browser.
-If you have the source code, open `dashboard/obd-replay.html` instead.
-The dashboard works offline with JavaScript enabled. It uses invented data
-and never connects to a vehicle.
+[![Highway simulation showing 108 km/h and 2,800 RPM after a successful retry. Open the live dashboard.](docs/images/dashboard.png)](https://sigolnikov.github.io/obd-replay/)
 
-1. Leave **Missing RPM** selected and click **Run test**. The engine speed
-   goes blank when the first request times out, then returns on the retry.
+## Try the dashboard
+
+[Open the live demo](https://sigolnikov.github.io/obd-replay/) and click **Run test**.
+No installation is needed. All readings are invented and the dashboard never
+connects to a vehicle.
+
+1. **Missing RPM** is selected by default. Watch the engine speed go blank
+   when the first request times out, then return on the retry.
 2. Select **Connection lost** and run it again. Only speed arrives.
    Switch to **Normal replies** to see all four readings return.
-3. Use **Save scenario** to download the selected requests and replies as
-   JSON. For example, **Missing RPM** saves `obd-skip.json`.
+3. Choose **Save scenario** to download the requests and replies as JSON.
+   For example, **Missing RPM** saves `obd-skip.json`.
+
+<details>
+<summary>See what happens during an 850 ms delay</summary>
+
+Select **Slow response**, click **Run test** and expand **See the messages
+behind the gauges**. The adapter sends `SEARCHING...` immediately. The speed
+reply arrives 850 simulated milliseconds later, without a second request.
+
+![The message log shows a single speed request at 0 ms and its reply at 850 ms.](docs/images/slow-response.png)
+
+</details>
+
+To work offline, open the downloaded **obd-replay.html** or the source file
+`dashboard/obd-replay.html` in a browser with JavaScript enabled.
 
 The dashboard runs on its own. You can replay the same data in Python
 after installing the wheel. From the folder containing the saved file, run
@@ -29,6 +44,7 @@ display so you can follow each step. The transcript keeps the simulated timing.
 ## Try the Python demo
 
 Use Python 3.10 or later. The core library has no runtime dependencies.
+Its virtual clock lets you test an 850 ms delay without waiting 850 ms.
 
 **From the source folder**, run this without installing anything.
 

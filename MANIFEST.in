@@ -4,3 +4,4 @@ recursive-include integration *.py *.txt
 recursive-include tests *.py
 include tools/verify_dist.py
 include dashboard/obd-replay.html
+include docs/images/dashboard.png docs/images/slow-response.png docs/images/try-it-live.svg
