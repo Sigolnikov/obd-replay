@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "obd-replay"
+version = "0.1.0"
+description = "Deterministic offline ELM327 adapter transcripts for Python tests"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+
+[tool.setuptools]
+packages = ["obd_replay"]
+
+[tool.setuptools.package-data]
+obd_replay = ["*.json"]
+
+[project.scripts]
+obd-replay = "obd_replay.__main__:main"

@@ -1,0 +1,824 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 OBD Replay contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try five offline OBD adapter tests and save the simulated replies.">
+<title>OBD Replay | Offline simulator</title>
+<style>
+:root{color-scheme:dark;--ground:#101317;--panel:#191e24;--line:#343c46;--track:#3d4854;--ink:#f4f6fa;--muted:#b0bbc7;--faint:#95a3b2;--blue:#85ccff;--amber:#ffbd55;--soft:#30291e;--black:#201802;--hot:#ff867c;--font: "Segoe UI",system-ui,sans-serif;--mono:Consolas,monospace;--r:14px;--clear:transparent}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 var(--font);font-variant-numeric:tabular-nums}
+main{width:min(1160px,94%);margin:0 auto;padding:24px 0 40px}
+header,.row,.pair,nav,.tools,.mark,.sub,.barhead{display:flex;align-items:center;gap:12px}
+header,.pair,.barhead,.row{justify-content:space-between}
+header{margin-bottom:20px}
+.mark{gap:8px}
+h1,h2,p{margin:0;min-width:0;overflow-wrap:break-word}
+h1,h2{text-wrap:balance}
+h1{font-size:23px;letter-spacing:-.7px;font-weight:650}
+h2{font-size:18px;font-weight:600;letter-spacing:-.3px}
+svg{display:block}
+.logo{color:var(--amber);width:34px}
+.sub,p,small{font-size:14px;color:var(--muted)}
+.sub{border-left:1px solid var(--track);padding-left:16px;margin-left:8px}
+button,select{font:600 14px var(--font);color:var(--ink);background:var(--panel);border:1px solid var(--track);border-radius:8px;min-height:40px;padding:8px 16px;cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,select:hover{border-color:var(--faint)}
+button:disabled{background:var(--ground);color:var(--faint);cursor:not-allowed}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.primary{background:var(--amber);color:var(--black);border-color:var(--amber);min-width:122px}
+.primary:hover{filter:brightness(1.09)}
+.icon{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.deck,.test{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.deck{display:grid;grid-template-columns:minmax(0,1.93fr) minmax(310px,1fr)}
+.cluster{padding:20px 24px 24px;min-width:0}
+.dials,.aux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.dials{gap:8px}
+.dial{width:100%;max-width:348px;margin:auto}
+.face{fill:var(--ink);font-family:var(--font);text-anchor:middle}
+.track,.fill{fill:none;stroke-width:6;stroke:var(--track)}
+.fill{stroke:var(--blue);transition:stroke-dasharray .22s ease-out}
+.tick{stroke:var(--faint);stroke-width:1}
+.major{stroke:var(--ink);stroke-width:1.75}
+.number{font-size:12px;fill:var(--muted)}
+.reading{font-size:48px;letter-spacing:-2px;font-weight:600}
+.unit{font-size:14px;fill:var(--muted)}
+.indicator{fill:var(--amber);transition:transform .22s ease-out}
+.off{opacity:0}
+.aux{border-top:1px solid var(--line);padding:16px 4px 0;gap:40px}
+.barhead{font-size:15px;gap:8px}
+.barhead strong{font-size:18px;font-weight:600;margin-left:auto}
+.barhead .icon{color:var(--blue)}
+.rail{margin-top:12px;height:6px;border-radius:4px;background:var(--track);overflow:hidden}
+.rail i{display:block;height:100%;background:var(--blue);transform-origin:left;transition:transform .22s ease-out}
+aside{padding:20px 24px;border-left:1px solid var(--line)}
+nav{gap:4px;margin:16px 0;background:var(--ground);padding:4px;border-radius:10px}
+nav button{flex:1;background:var(--clear);padding:4px 8px;min-height:34px;border:1px solid var(--clear);color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--ink);background:var(--line)}
+label{display:block;font-size:14px;font-weight:500}
+output{color:var(--blue);font-family:var(--mono);font-size:15px}
+input[type=range]{width:100%;height:28px;display:block;margin:4px 0 8px;appearance:none;background:var(--clear);cursor:pointer}
+input::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(to right,var(--blue) var(--progress),var(--track) var(--progress))}
+input::-webkit-slider-thumb{appearance:none;background:var(--ink);height:16px;width:16px;border-radius:50%;margin-top:0;transform:translateY(-5.5px)}
+input::-moz-range-track{height:5px;background:var(--track)}
+input::-moz-range-progress{height:5px;background:var(--blue)}
+input::-moz-range-thumb{background:var(--ink);height:16px;width:16px;border:none;border-radius:50%}
+.text{border:none;background:var(--clear);min-height:32px;padding:4px;color:var(--muted);font-weight:500}
+.text:hover{color:var(--ink);text-decoration:underline}
+.test{margin-top:16px;padding:24px 24px}
+.tools{flex-wrap:wrap;gap:8px}
+select{font-weight:500;max-width:100%;background:var(--ground)}
+.test .row{flex-wrap:wrap}
+#result{margin-top:8px;color:var(--muted);min-height:22px}
+ol{display:flex;list-style:none;padding:0;margin:20px 0 12px}
+li{flex:1;min-width:0;position:relative;padding-right:8px}
+li:before{content:"";position:absolute;left:25px;right:5px;top:12px;height:1px;background:var(--track)}
+li:last-child:before{display:none}
+li b{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--track);border-radius:50%;font:13px var(--mono);color:var(--muted)}
+li strong,li small{display:block;font-size:14px}
+li strong{margin-top:8px;font-weight:600}
+li small{font-size:13px;margin-top:4px}
+li.done b{background:var(--blue);color:var(--ground);border-color:var(--blue)}
+li.done:before{background:var(--blue)}
+li.miss b{background:var(--amber);border-color:var(--amber);color:var(--black)}
+li.miss small,#state.warn{color:var(--amber)}
+li.current b{border-color:var(--amber);color:var(--amber)}
+#state{color:var(--blue);font-size:14px}
+details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+summary{font-size:14px;color:var(--muted);cursor:pointer;width:fit-content}
+pre{font:14px/1.7 var(--mono);color:var(--blue);white-space:pre-wrap;overflow-wrap:anywhere}
+footer{padding:16px 0px 0;font-size:13px;color:var(--faint)}
+footer a{color:var(--blue)}
+@media(max-width:940px){
+.deck{display:block}aside{border-left:none;border-top:1px solid var(--line)}
+#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px}
+.dial{max-width:285px}.sub{display:none}.cluster,aside,.test{padding:16px 20px}
+main{padding-top:16px}header{margin-bottom:16px}
+}
+@media(max-width:620px){
+h1{font-size:19px}h2{font-size:16px}.logo{width:26px}header button{padding:8px 8px;font-size:13px}
+.cluster,aside,.test{padding:16px}.cluster .row{gap:4px}
+.dials{margin:12px -8px}.number{font-size:16px}.unit{font-size:19px}.reading{font-size:54px}
+.aux{gap:16px;padding:12px 0 0}.barhead{font-size:13px;flex-wrap:wrap}
+.barhead strong{font-size:15px}.barhead svg{display:none}
+#controls{column-gap:16px}label .pair{display:block}output{display:block;margin-top:4px;font-size:14px}
+.tools{width:100%;gap:8px}select{flex:1;min-width:0;padding:8px}.primary{min-width:100px;padding:8px}
+ol{display:block;margin:16px 0}li{display:flex;align-items:center;gap:8px;padding:8px 0}
+li strong,li small{margin:0}li small{margin-left:auto}li:before{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* The arcade is a separate view. It never writes to the scenario sliders. */
+:root{--mint:#88e6bd;--forest:#163c34;--rose:#ff9c91}
+[hidden]{display:none!important}
+#hornPanel{display:flex;justify-content:center;margin:0 0 16px}
+.arc #hornPanel{display:none}
+#simHorn{background:var(--ground);border-radius:24px;padding:8px 16px;min-height:44px;gap:10px;touch-action:manipulation;user-select:none}
+#simHorn .icon{color:var(--amber);width:20px;height:20px}
+#simHorn:hover{border-color:var(--amber)}
+#simHorn:active{background:var(--soft)}
+#hornLabel{min-width:80px;text-align:center}
+#lamps{display:flex;gap:4px}
+#lamps i{width:7px;height:7px;border-radius:50%;background:var(--track)}
+#lamps i.lit{background:var(--amber)}
+#hornStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#views{margin:0;background:var(--panel);gap:4px}
+#views button{white-space:nowrap;min-height:36px;padding:8px 16px}
+#views [aria-pressed=true]{background:var(--track)}
+header .mark{flex:1}
+#arcade{margin-bottom:16px}
+#scene{width:100%;height:clamp(210px,23vw,300px);display:block;image-rendering:pixelated;background:var(--panel);border-radius:12px}
+#intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}
+#intro h2{font-size:30px;font-weight:650;letter-spacing:-1px}
+#score{display:flex;align-items:center;gap:12px;color:var(--amber);font-size:15px;font-weight:600;white-space:nowrap}
+#score svg{width:36px;image-rendering:pixelated}
+#sound{min-width:44px;padding:8px}
+#trip{display:flex;align-items:center;gap:16px;margin:16px 0 4px;line-height:24px}
+#road{flex:1;position:relative;background:var(--track);height:8px;border-radius:4px}
+#road i{position:absolute;background:var(--mint);height:12px;top:-2px;border-radius:2px}
+#carpos{position:absolute;top:-4px;background:var(--amber);border:2px solid var(--ground);border-radius:8px;width:16px;height:16px;left:0;transform:translateX(-50%)}
+#distance{font:600 16px var(--mono);min-width:12ch;text-align:right}
+#arcSpeed{font:600 16px var(--mono);min-width:8ch}
+body.arc .deck{grid-template-columns:1.04fr 1fr}
+body.arc .cluster{padding:8px 20px}
+body.arc .cluster .row,body.arc .aux,body.arc aside,body.arc .test,body.arc #save,body.arc footer{display:none}
+body.arc .dials{align-items:center;height:100%}
+body.arc .dial{max-width:234px}
+body.arc .fill,body.arc .indicator{transition:none}
+#pit{padding:20px 24px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:12px}
+#callout{font-size:20px;font-weight:650;line-height:1.2}
+#callout[data-tone=brake]{color:var(--mint)}
+#callout[data-tone=miss]{color:var(--rose)}
+#hint{font-size:14px;min-height:21px}
+#pedals{display:grid;grid-template-columns:1fr .85fr 1.15fr;gap:8px}
+#pedals button,#again{min-height:56px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:0;font-size:16px;gap:8px}
+#pedals button.pressed{transform:translateY(2px);filter:brightness(.85)}
+#brake{color:var(--rose);border-color:var(--rose)}
+#brake.cue{background:var(--mint);border-color:var(--mint);color:var(--forest)}
+#honk{color:var(--ink);background:var(--line)}
+#gas,#again{background:var(--amber);color:var(--black);border-color:var(--amber)}
+#pit .row{gap:4px}
+#pit .text{font-size:13px}
+#pit small{font-size:13px}
+#gear{font-family:var(--mono);color:var(--blue)}
+.arc main{max-width:1100px;padding-top:16px}
+.arc header{margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+@media(max-width:940px){
+body.arc .deck{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+body.arc .cluster{padding:4px 8px}
+#pit{padding:16px}
+#pedals button{padding:8px}
+#pit .keys{display:none}
+}
+@media(max-width:740px){
+body.arc .deck{display:flex;flex-direction:column}
+#pit{order:-1;border-left:none;border-bottom:1px solid var(--line)}
+body.arc .dials{margin:0}
+body.arc .dial{max-width:180px}
+#intro h2{font-size:23px}
+#score{font-size:13px;gap:4px}
+#score svg{width:28px}
+#intro p{max-width:37ch;font-size:13px}
+#trip{gap:12px}
+#arcSpeed,#distance{font-size:13px;min-width:0}
+#scene{height:205px}
+#views button{font-size:13px;padding:4px 8px}
+#views{gap:0}
+header{flex-wrap:wrap;gap:8px}
+header .mark{flex:auto}
+header h1{font-size:17px}
+#sound{min-width:36px;padding:4px}
+#pedals button{font-size:15px;min-height:52px;padding:4px}
+#pit{gap:8px;padding:12px}
+#arcade{margin-bottom:12px}
+#callout{font-size:18px}
+#hint{font-size:13px}
+}
+@media(max-width:480px){
+body:not(.arc) header #views{order:3;flex:1 0 100%}
+#intro{align-items:flex-start;gap:4px;position:relative}
+#intro h2{margin-bottom:4px}
+#intro p{max-width:none}
+#score{position:absolute;right:0;top:4px}
+#pedals .icon{display:none}
+header .logo{width:22px}
+header .mark{gap:4px}
+}
+@media(max-width:375px){header .logo{display:none}header h1{font-size:15px}#views button{padding:4px}#pedals button{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="mark"><svg aria-hidden="true" class="logo" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 23A15 15 0 1 1 32 23M18 20 26 10"/><circle cx="18" cy="20" r="2"/><path d="M11 28H25"/></svg><h1>OBD Replay</h1><span class="sub">Offline simulator</span></div>
+<div id="views" role="group" aria-label="View" hidden>
+<button id="testView" aria-pressed="true">Simulator</button><button id="driveView" aria-pressed="false">Duck run</button>
+</div>
+<button id="sound" hidden aria-label="Mute horn" title="Mute horn"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg></button>
+<button id="save"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save scenario</button>
+</header>
+<noscript>Open this file with JavaScript enabled to try the simulated gauges.</noscript>
+<section id="arcade" hidden aria-labelledby="duckTitle">
+<div id="intro"><div><h2 id="duckTitle">Duck delivery</h2><p>Get your passenger to the pond. Stop in the green zone.</p></div>
+<div id="score"><svg aria-hidden="true" viewBox="0 0 18 14" fill="currentColor"><path d="M8 1h6v1h1v5h-2v1h1v3h-2v2H4v-1H2v-2H1V6h2v1h5V6H7V2h1Z"/><path fill="var(--black)" d="M12 3h1v2h-1Z"/><path fill="var(--rose)" d="M15 5h3v2h-3Z"/></svg><span id="delivered">0 delivered</span></div></div>
+<canvas id="scene" role="img" aria-label="A little blue hatchback carrying a yellow duck along a sunset road to a pond"></canvas>
+<div id="trip"><span id="arcSpeed">0 km/h</span><div id="road" aria-hidden="true"><i id="zone"></i><b id="carpos"></b></div><span id="distance">160 m to go</span></div>
+</section>
+<section class="deck">
+<div class="cluster">
+<div class="row"><h2>Simulated gauges</h2><span id="state">Preview</span></div>
+<div class="dials"><div id="speed"></div><div id="rpm"></div></div>
+<div id="hornPanel">
+<button id="simHorn" type="button" aria-describedby="hornStatus">
+<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 10h5l9-5v14l-9-5H3zM8 14l2 6H6l-2-6m16-5q3 3 0 6"/></svg>
+<span id="hornLabel">Honk</span>
+<span id="lamps" aria-hidden="true"><i></i><i></i><i></i></span>
+</button>
+<span id="hornStatus" role="status" aria-live="polite"></span>
+</div>
+<div class="aux">
+<div><div class="barhead"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0M12 10v7m5-12h3m-3 4h2"/></svg>Coolant<strong id="temp"></strong></div><div class="rail"><i id="heat"></i></div></div>
+<div><div class="barhead"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 18a10 10 0 1 1 16 0M12 14l5-6M6 9l2 1m4-5v2"/><circle cx="12" cy="14" r="1.5"/></svg>Boost<strong id="boost"></strong></div><div class="rail"><i id="air"></i></div></div>
+</div>
+</div>
+<section id="pit" hidden aria-label="Driving controls">
+<div role="status"><div id="callout">Hold Gas to get rolling.</div><p id="hint">Brake when prompted. Honking is encouraged.</p></div>
+<div id="pedals">
+<button id="brake"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M4 5q-5 7 0 14M20 5q5 7 0 14M12 9v4m0 2v.2"/></svg>Brake</button>
+<button id="honk"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 10h5l9-5v14l-9-5H3zM8 14l2 6H6l-2-6m16-5q3 3 0 6"/></svg>Honk</button>
+<button id="gas">Hold Gas <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m8-14 7 7-7 7"/></svg></button>
+</div>
+<button id="again" hidden>Try again</button>
+<div class="row"><small id="gear">Parked</small><small class="keys">↑ Gas &nbsp; ↓ Brake &nbsp; H Honk</small><button class="text" id="restart">Restart</button></div>
+</section>
+<aside>
+<div class="row"><h2>Driving conditions</h2><button class="text" id="reset">Reset</button></div>
+<nav aria-label="Driving presets"><button data-mode="Idle">Idle</button><button data-mode="City">City</button><button data-mode="Highway">Highway</button></nav>
+<div id="controls"></div>
+</aside>
+</section>
+<section class="test">
+<div class="row"><h2>Test the connection</h2>
+<div class="tools">
+<select aria-label="Choose a test" id="mode">
+<option value="ok">Normal replies</option>
+<option value="slow">Slow response</option>
+<option value="skip" selected>Missing RPM</option>
+<option value="lost">Connection lost</option>
+<option value="start">Engine start</option>
+</select>
+<button class="primary" id="run">Run test</button>
+</div></div>
+<p id="result" role="status"></p>
+<ol id="line" aria-label="Order of requests"></ol>
+<details><summary>See the messages behind the gauges</summary><pre id="log"></pre><p>Times use a simulated clock. Boost is calculated relative to 100 kPa of air pressure.</p></details>
+</section>
+<footer id="notice">All readings are simulated. No car is connected. Save a scenario to replay it in the Python tool.</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const presets={Idle:[0,850,76,0],City:[42,1726,88,18],Highway:[108,2800,94,42]};
+const specs=[["Speed","km/h",0,200],["Engine speed","rpm",0,8000],["Coolant","°C",0,130],["Boost","kPa",0,150]];
+const hex=n=>n.toString(16).padStart(2,"0").toUpperCase();
+const point=(r,a)=>[150+r*Math.cos(a*Math.PI/180),148+r*Math.sin(a*Math.PI/180)];
+function dial(id,max,divisions,unit){
+  const pt=(r,a)=>point(r,a).join(",");
+  const arc="M"+pt(131,145)+" A131 131 0 1 1 "+pt(131,395);
+  let ticks="";
+  for(let i=0;i<=divisions*5;i++){
+    const major=i%5===0,a=145+250*i/(divisions*5);
+    ticks+='<path d="M'+pt(122,a)+' L'+pt(major?110:117,a)+'" class="tick '+(major?'major':'')+'"/>';
+    const [x,y]=point(96,a);
+    if(major)ticks+='<text x="'+x+'" y="'+(y+4)+'" class="number">'+(i*max/(divisions*5))+(id==="rpm"&&i?"k":"")+'</text>';
+  }
+  $(id).innerHTML='<svg class="dial face" viewBox="0 0 300 236" role="img"><path class="track" d="'+arc+'"/><path id="'+id+'Fill" class="fill" d="'+arc+'" pathLength="100"/>'+ticks+
+    '<g style="transform-origin:150px 148px" class="indicator" id="'+id+'Pin"><path d="M289 148 275 142V154Z"/></g><text class="reading" x="150" y="158" id="'+id+'Num"></text><text class="unit" x="150" y="182">'+unit+'</text></svg>';
+}
+dial("speed",200,10,"km/h");dial("rpm",8,8,"rpm");
+function show(values){
+  ["speed","rpm"].forEach((id,i)=>{
+    const val=values[i],fraction=(val??0)/specs[i][3];
+    $(id+"Num").textContent=val===null?"—":val.toLocaleString("en-US");
+    $(id+"Fill").style.strokeDasharray=(100*fraction)+" 101";
+    $(id+"Pin").style.transform="rotate("+(145+250*fraction)+"deg)";
+    $(id+"Pin").classList.toggle("off",val===null);
+    $(id).firstChild.setAttribute("aria-label",specs[i][0]+" "+(val===null?"unavailable":val+" "+specs[i][1]));
+  });
+  [2,3].forEach(i=>{
+    const v=values[i];
+    $(i===2?"temp":"boost").textContent=v===null?"—":v+" "+specs[i][1];
+    const rail=$(i===2?"heat":"air");
+    rail.style.transform="scaleX("+((v??0)/specs[i][3])+")";
+    rail.style.background=i===2&&v>=110?"var(--hot)":"var(--blue)";
+  });
+}
+const sliders=specs.map(([name,unit,min,max],i)=>{
+  const label=document.createElement("label");
+  label.innerHTML='<span class="pair">'+name+'<output id="out'+i+'" for="slider'+i+'"></output></span><input aria-label="'+name+' in '+unit+'" id="slider'+i+'" type="range" min="'+min+'" max="'+max+'">';
+  $("controls").append(label);
+  const el=label.querySelector("input");
+  el.oninput=preview;
+  return el;
+});
+const readings=()=>sliders.map(el=>Number(el.value));
+const info={
+  ok:["Watch all four gauges receive a reading.","All four readings arrived. The adapter is ready again."],
+  slow:["The first reply takes 850 ms. Watch the search finish before the next request.","The reply arrived after 850 ms. Nothing had to be resent."],
+  skip:["Watch the engine speed go blank, then return when we ask again.","The first RPM request timed out. The retry brought the reading back."],
+  lost:["The adapter stops replying after the speed reading. A dash means no data.","Only speed arrived. Switch to Normal replies and run again to reconnect."],
+  start:["Watch the engine go from zero to idle. Adjust the starting RPM if you like.","The engine started and reached the selected speed."]
+};
+function scenario(){
+  const [speed,rpm,temp,boost]=readings(),mode=$("mode").value;
+  const items=[];
+  function add(i,value,delay=20,silent=false,search=false,title=specs[i][0]){
+    const pid=["0D","0C","05","0B"][i];
+    const data=[hex(value),hex((value*4)>>8)+" "+hex((value*4)&255),hex(value+40),hex(value+100)][i];
+    const chunks=silent?[]:[[delay,"41 "+pid+" "+data+"\r>"]];
+    if(search) chunks.unshift([0,"SEARCHING...\r"]);
+    items.push({i,title,value:silent?null:value,step:{command:"01"+pid,chunks},ms:silent?1000:delay,search});
+  }
+  if(mode==="start")add(1,0,20,false,false,"Engine off");
+  add(0,speed,mode==="slow"?850:20,false,mode==="slow");
+  add(1,rpm,20,mode==="skip"||mode==="lost",false,"RPM");
+  if(mode==="skip")add(1,rpm,20,false,false,"Retry RPM");
+  add(2,temp,20,mode==="lost"); add(3,boost,20,mode==="lost");
+  return items;
+}
+let timer=null,playing=false;
+function status(message,state,warn=false){
+  $("state").textContent=state;$("state").classList.toggle("warn",warn);
+  $("result").textContent=message;
+}
+function stop(){
+  clearTimeout(timer);playing=false;$("run").textContent="Run test";
+}
+function preview(){
+  stop();
+  const values=readings();
+  $("save").disabled=$("mode").value==="start" && values[1]===0;
+  sliders.forEach((s,i)=>{
+    $("out"+i).textContent=values[i].toLocaleString("en-US")+" "+specs[i][1];
+    s.style.setProperty("--progress",100*values[i]/specs[i][3]+"%");
+  });
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(presets[b.dataset.mode].every((v,i)=>v===values[i]))));
+  show(values);
+  status($("save").disabled?"Raise engine speed above zero to simulate a start.":info[$("mode").value][0],"Preview");
+  const items=scenario();
+  $("line").innerHTML=items.map((e,i)=>'<li><b>'+(i+1)+'</b><strong>'+e.title+'</strong><small>Waiting</small></li>').join("");
+  $("log").textContent="Planned requests\n"+items.map(e=>e.step.command+"   "+e.title).join("\n");
+  $("notice").textContent="All readings are simulated. No car is connected. Save a scenario to replay it in the Python tool.";
+}
+function preset(name){sliders.forEach((el,i)=>el.value=presets[name][i]);preview()}
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>preset(b.dataset.mode));
+$("mode").onchange=()=>{
+  if($("mode").value==="start")preset("Idle");
+  else preview();
+};
+$("reset").onclick=()=>{$("mode").value="skip";preset("City")};
+$("run").onclick=()=>{
+  if(playing){preview();return}
+  preview();
+  const mode=$("mode").value,items=scenario(),values=readings();
+  if(mode==="start"&&readings()[1]===0){
+    status("Raise engine speed above zero, then run the start test again.","Engine off",true);return;
+  }
+  if(mode==="start") values[1]=0;
+  show(values);playing=true;$("run").textContent="Stop test";$("log").textContent="";
+  let ms=0;
+  function play(n){
+    if(n===items.length){
+      stop();status(info[mode][1],mode==="lost"?"Connection lost":"Test complete",mode==="lost");return
+    }
+    const e=items[n],el=$("line").children[n],miss=e.value===null;
+    if(miss){values[e.i]=null;show(values)}
+    el.className="current";el.lastChild.textContent=e.search?"Searching…":"Reading…";
+    status(e.search?"The adapter is searching. Keep waiting for the reply.":e.title==="Retry RPM"?"No RPM reading arrived. Asking again…":"Requesting "+e.title.toLowerCase()+"…","Testing");
+    $("log").textContent+=ms+" ms   Ask     "+e.step.command+"\n";
+    if(e.search)$("log").textContent+=ms+" ms   Reply   SEARCHING...\n";
+    timer=setTimeout(()=>{
+      ms+=e.ms;values[e.i]=e.value;show(values);
+      el.className=miss?"done miss":"done";
+      el.lastChild.textContent=miss?"No reply":e.value+" "+specs[e.i][1];
+      $("log").textContent+=ms+" ms   "+(miss?"Timeout":("Reply   "+JSON.stringify(e.step.chunks.at(-1)[1])))+"\n";
+      if(miss)status("No reply after one simulated second. The gauge stays blank.","Timed out",true);
+      timer=setTimeout(()=>play(n+1),miss?650:150);
+    },Math.max(420,e.ms));
+  }
+  play(0);
+};
+$("save").onclick=()=>{
+  const text=JSON.stringify(scenario().map(e=>e.step),null,2)+"\n";
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  link.download="obd-"+$("mode").value+".json";document.body.append(link);link.click();link.remove();
+  $("notice").textContent="Download requested for "+link.download+". It contains only the simulated requests and replies.";
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+preset("City");
+// Arcade. The world is drawn in logical pixels, with no external assets.
+const canvas=$("scene"),ctx=canvas.getContext("2d");
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+const palette={
+ ink:"#191a31",tire:"#222338",road:"#383952",tar:"#2a2a46",light:"#ffefb0",shine:"#fff7da",
+ pink:"#f98c8b",peach:"#ffb586",sun:"#fff0ac",cloud:"#ffd59b",far:"#b57293",mid:"#7c6289",
+ back:"#56517a",pine:"#303957",pineHi:"#3d4c67",grass:"#44827b",grassHi:"#82c69a",
+ yellow:"#ffcb45",beak:"#ff783d",wing:"#e5932c",red:"#e95750",blue:"#409dd7",navy:"#285187",
+ cyan:"#92e4fa",glass:"#315079",hub:"#918da8",water:"#50b0c1",foam:"#b3f3d9",white:"#fff9df"
+};
+const c=palette;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+let width=500;
+function rect(x,y,w,h,color){
+  ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
+}
+function oval(x,y,rx,ry,color){
+  for(let dy=-ry;dy<=ry;dy++){
+    const dx=Math.round(rx*Math.sqrt(1-(dy/ry)**2));rect(x-dx,y+dy,dx*2+1,1,color);
+  }
+}
+function words(x,y,text,color,size=6){
+  // Hand-set three-by-five lettering keeps the tiny signs readable.
+  const glyph={A:"25755",B:"65656",C:"34443",D:"65556",E:"74647",F:"74644",G:"34553",
+    H:"55755",I:"72227",K:"55655",L:"44447",M:"57755",N:"57775",O:"25552",P:"65644",
+    Q:"25573",R:"65655",S:"34216",T:"72222",U:"55557",W:"55575",Y:"55222",
+    "!":"22202","?":"61202",">":"42124",".":"00002"};
+  let start=Math.round(x-(text.length*4-1)/2);
+  for(const letter of text){
+    const bits=glyph[letter]||"00000";
+    for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(Number(bits[j])&(4>>k))rect(start+k,y-5+j,1,1,color);
+    start+=4;
+  }
+}
+function random(n){let a=Math.sin(n*17.32+5.73)*19873.324;return a-Math.floor(a)}
+function repeat(spacing,offset,fn){
+  const k=Math.floor(offset/spacing);
+  for(let i=k-1;i<k+width/spacing+2;i++)fn(i*spacing-offset,i)
+}
+function pine(x,y,s,color){
+  rect(x-1,y-s,2,s,color);
+  for(let j=0;j<3;j++){
+    const r=Math.ceil(s*(.19+j*.055)),h=Math.ceil(s*.5);
+    for(let i=0;i<h;i+=2){const n=Math.round(i*r/h);rect(x-n,y-s+j*s*.20+i,2*n+1,2,color)}
+  }
+}
+function hills(base,amp,offset,color,seed){
+  for(let x=0;x<width;x+=2){
+    let u=x+offset+seed;
+    const h=Math.abs(Math.sin(u*.017)*.68+Math.sin(u*.037)*.23+Math.sin(u*.11)*.064+Math.sin(u*.29)*.025);
+    let y=Math.round(base-amp*h);
+    rect(x,y,2,100-y,color)
+  }
+}
+function cloud(x,y,n){
+  rect(x,y,n,2,c.cloud);rect(x+5,y-2,n*.56,2,c.cloud);rect(x+n*.26,y-4,n*.18,2,c.cloud);
+  rect(x-4,y+3,n*.28,1,c.peach);rect(x+n*.6,y+3,n*.52,1,c.peach)
+}
+function background(d){
+  const sky=ctx.createLinearGradient(0,0,0,86);
+  sky.addColorStop(0,"#625995");sky.addColorStop(.35,"#c9789b");sky.addColorStop(.68,"#ff9b80");sky.addColorStop(1,"#ffce87");
+  rect(0,0,width,100,sky);
+  for(let i=0;i<width/9;i++){
+    let x=random(i+101)*width,y=random(i+253)*32;
+    rect(x,y,1,1,c.white);
+    if(i%11===0){rect(x-1,y,3,1,c.white);rect(x,y-1,1,3,c.white)}
+  }
+  const sunX=width*.737;
+  for(let i=-25;i<=25;i++){
+    if(i>2 && (i%5===0 || i>=15 && i%5===1))continue;
+    const half=Math.round(Math.sqrt(625-i*i));rect(sunX-half,47+i,half*2+1,1,c.sun)
+  }
+  repeat(93,d*.044,(x,i)=>cloud(x+random(i)*18,19+random(i+7)*27,22+random(i+13)*30));
+  hills(80,34,d*.10,c.far,33);hills(87,32,d*.24,c.mid,588);
+  hills(91,22,d*.43,c.back,13);
+  repeat(11,d*.69,(x,i)=>pine(x,92,8+random(i+42)*18,c.pine));
+  rect(0,91,width,10,c.pine);
+  repeat(66,d*1.1,(x,i)=>{pine(x+2,97,26+random(i+18)*31,c.pineHi);pine(x+14,97,20+random(i+9)*18,c.ink)});
+  rect(0,96,width,5,c.grass);rect(0,97,width,1,c.grassHi);
+  repeat(23,d*2,(x,i)=>{rect(x,96,5,1,c.grassHi);rect(x+8,99,3,1,c.pine);rect(x+5,95,1,2,c.yellow)});
+  rect(0,101,width,31,c.road);rect(0,101,width,2,c.tar);rect(0,104,width,1,c.cloud);
+  repeat(41,d*3,(x,i)=>{rect(x,116,22,2,c.light);rect(x+10,111,3,1,c.tar);rect(x-4,120,7,1,c.tar)});
+  rect(0,125,width,2,c.peach);rect(0,127,width,5,c.tar);
+  repeat(12,d*3.35,(x,i)=>rect(x,127,7,2,c.mid));
+}
+function sign(x,text){
+  rect(x-1,79,3,21,c.ink);rect(x,79,1,21,c.hub);
+  const w=Math.max(29,text.length*4+8);
+  rect(x-w/2-1,70,w+2,14,c.ink);rect(x-w/2,71,w,12,c.foam);rect(x-w/2+1,72,w-2,10,c.pine);
+  words(x,79,text,c.white);
+}
+function pond(x){
+  if(x>width+120 || x< -100)return;
+  oval(x,93,78,8,c.grassHi);oval(x,92,74,7,c.water);
+  for(let i=0;i<19;i++)rect(x-61+random(i+79)*114,89+random(i)*7,3+random(i+8)*6,1,c.foam);
+  for(let n of [-59,-56,-51,46,48,56]){
+    rect(x+n,85+n%4,1,11,c.pine);rect(x+n,83+n%4,2,4,c.wing)
+  }
+  sign(x+41,"POND");
+  const edge=halfZone*3;
+  rect(x-edge,102,edge*2,3,c.grassHi);rect(x-edge,123,edge*2,3,c.grassHi);
+  for(const a of [-edge,edge-1])for(let i=0;i<5;i++)rect(x+a,103+i*4,2,2,c.grassHi);
+}
+function duck(x,y,racing,flap){
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  rect(5,1,8,2,c.beak);rect(2,-6,15,7,c.ink);rect(0,-8,4,5,c.ink);
+  rect(1,-6,4,2,c.yellow);rect(3,-5,13,4,c.yellow);rect(6,-2,8,2,c.wing);
+  rect(9,-14,8,9,c.ink);rect(8,-12,10,6,c.ink);rect(10,-13,6,9,c.yellow);rect(9,-11,8,6,c.yellow);
+  rect(16,-9,5,3,c.ink);rect(16,-8,4,1,c.beak);
+  rect(14,-11,1,2,c.ink);
+  rect(5,-5-flap,6,2,c.wing);rect(6,-4-flap,4,1,c.light);
+  if(racing){rect(9,-11,10,2,c.ink);rect(12,-10,5,2,c.ink);rect(13,-10,2,1,c.cyan)}
+  rect(8,-6,7,2,c.red);rect(3,-7,6,2,c.red);rect(-2,-8-flap,6,2,c.red);
+  ctx.restore()
+}
+function coupe(x,y,v,gas,brake,clock,won,hop){
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  oval(0,0,39,2,c.tar);
+  if(v>1 && gas){
+    const l=v>100?25:9,fringe=still.matches?0:Math.round(Math.sin(clock*31)*4);
+    rect(-37-l-fringe,-7,l+fringe,3,c.beak);rect(-35-l*.65,-6,l*.65,2,c.yellow);
+    if(v>100){rect(-51,-10,15,2,c.yellow);rect(-38-l,-5,9,1,c.white)}
+  }
+  const bob=still.matches?0:Math.round(Math.sin(clock*16)*Math.min(1,v/40));
+  ctx.save();ctx.translate(0,bob);
+  // Two-tone hatchback, window pillars, checker stripe and roof rack.
+  rect(-35,-20,42,3,c.ink);rect(-28,-26,34,8,c.ink);
+  rect(-26,-28,31,3,c.ink);rect(-32,-23,10,8,c.ink);
+  for(let i=0;i<9;i++)rect(5+i,-26+i,3,10-i,c.ink);
+  rect(-36,-17,63,13,c.ink);rect(-34,-19,52,4,c.ink);
+  rect(25,-16,10,11,c.ink);rect(34,-14,3,9,c.ink);
+  rect(-33,-17,49,10,c.blue);rect(-35,-15,68,9,c.blue);rect(-30,-20,44,4,c.blue);
+  rect(-30,-22,9,4,c.blue);rect(-27,-25,31,6,c.blue);rect(-25,-27,28,2,c.cyan);
+  rect(-25,-25,27,8,c.ink);rect(-24,-24,9,6,c.glass);rect(-12,-24,13,6,c.glass);
+  for(let i=0;i<7;i++)rect(2+i,-24+i,3,7-i,c.glass);
+  for(let i=0;i<5;i++){rect(-22+i,-19-i,2,1,c.cyan);rect(-11+i,-19-i,3,1,c.cyan)}
+  rect(-12,-24,12,1,c.blue);rect(-34,-16,64,2,c.cyan);
+  rect(-34,-8,68,3,c.navy);rect(-34,-6,70,2,c.ink);
+  rect(-32,-11,61,1,c.navy);rect(-36,-16,6,5,c.red);rect(-36,-15,5,2,brake?c.white:c.beak);
+  if(brake)rect(-39,-15,3,2,c.red);
+  rect(28,-14,7,4,c.light);rect(31,-14,4,2,c.white);rect(32,-9,5,2,c.hub);
+  rect(-12,-14,4,1,c.ink);rect(6,-18,5,2,c.ink);rect(-29,-28,7,2,c.ink);
+  rect(-17,-30,20,2,c.ink);rect(-14,-29,2,2,c.hub);rect(-3,-29,2,2,c.hub);
+  rect(-6,-14,9,6,c.white);rect(-4,-13,4,1,c.ink);rect(-3,-12,2,3,c.ink);
+  if(!won)duck(-16,-32-hop,v>=100,gas&&!still.matches?Math.floor(clock*10)%2:0);
+  ctx.restore();
+  for(let x of [-22,22]){
+    oval(x,-6,7,7,c.ink);oval(x,-6,5,5,c.hub);oval(x,-6,4,4,c.tire);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+(still.matches?0:position*.6);rect(x+Math.cos(a)*3-1,-7+Math.sin(a)*3,2,2,c.white)}
+    rect(x-1,-7,3,3,c.yellow)
+  }
+  ctx.restore()
+}
+function bubble(x,y,text){
+  const w=10+text.length*4;
+  x=clamp(x,w/2+3,width-w/2-3);
+  rect(x-w/2,y-13,w,14,c.ink);rect(x-w/2+1,y-12,w-2,12,c.white);
+  rect(x-2,y,5,2,c.white);rect(x-2,y+2,2,2,c.white);
+  words(x,y-4,text,c.ink)
+}
+function paint(now){
+  const t=now/1000,car=Math.max(72,Math.round(width*.24)),target=car+(goal-position)*3;
+  background(still.matches?0:position);pond(target);
+  if(position<65)sign(car+120-position*3,"DUCK POND >");
+  if(position>45&&goal-position>55)sign(car+(goal-64-position)*3,"NO BREAD");
+  const hop=now<talkUntil&&!still.matches?Math.max(0,Math.sin((talkUntil-now)*.015)*6):0;
+  coupe(car,115,speed,gas,braking,t,outcome==="win",hop);
+  if(outcome==="win"){
+    const f=still.matches?1:clamp((now-finishTime)/760,0,1);
+    duck(car-16+f*36,83+f*10-Math.sin(f*Math.PI)*29,false,1);
+    if(f>=1)bubble(car+32,66,"QUACK!");
+    if(!still.matches)for(let i=0;i<50;i++){
+      const a=(now-finishTime)/1000-random(i)*.27;
+      if(a>0 && a<1.6)rect(car+(random(i+54)-.5)*a*190,94-190*a+135*a*a,2,3,[c.red,c.foam,c.yellow,c.cyan][i%4])
+    }
+  }else if(now<talkUntil)bubble(car+22,59,quips[(honks-1)%quips.length]);
+  else if(outcome==="miss")bubble(car+12,61,"WADDLE HOME?");
+  else if(speed>=100)bubble(car+12,60,"QUACKSPEED");
+  if(brakeCue()){
+    const x=width*.51;
+    rect(x-29,8,58,14,c.ink);rect(x-28,9,56,12,c.foam);
+    words(x,18,"BRAKE NOW",c.ink)
+  }
+  if(honks>=3){
+    for(let i=0;i<Math.min(4,honks-2);i++){
+      const x=car<106?car-53-16*Math.floor(i/2):car-53-16*i;
+      ctx.save();ctx.translate(x,107+(i%2)*12);ctx.scale(.68,.68);duck(0,0,false,Math.floor(t*8)%2);ctx.restore()
+    }
+  }
+}
+let arcade=false,gas=false,braking=false,speed=0,position=0,goal=160,deliveries=0;
+let honks=0,talkUntil=0,frame=0,lastTime=0,finishTime=0,outcome="",lastUpdate=0;
+const quips=["HONK!","QUACK?","OH NO.","MORE DUCKS","BREAD?","BEEP BEEP","I AM SPEED"];
+const halfZone=20,deceleration=13;
+let audioContext=null,muted=false;
+function honk(){
+  if(!arcade)return;
+  honks++;talkUntil=performance.now()+1050;animate();
+  playHorn()
+}
+let hornPresses=0;
+$("simHorn").onclick=()=>{
+  playHorn();
+  if(hornPresses===3)return;
+  $("lamps").children[hornPresses].classList.add("lit");
+  hornPresses++;
+  $("hornLabel").textContent=["Honk","Honk again","One more!","Honk"][hornPresses];
+  if(hornPresses<3){
+    $("hornStatus").textContent=hornPresses===1?"One of three lights on.":"Two of three lights on.";
+    return
+  }
+  $("views").hidden=false;
+  $("hornStatus").textContent="Duck run unlocked. Choose Duck run at the top to play.";
+  if(playing){
+    $("hornLabel").textContent="Unlocked!";
+  }else{
+    switchView(true);
+    $("driveView").focus();
+  }
+};
+function playHorn(){
+  if(muted)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    audioContext??=new Ctx();
+    if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+    const t=audioContext.currentTime;
+    for(const f of [335,422]){
+      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+      osc.type="sawtooth";osc.frequency.setValueAtTime(f*1.12,t);
+      osc.frequency.exponentialRampToValueAtTime(f,t+.05);
+      osc.frequency.exponentialRampToValueAtTime(f*.77,t+.22);
+      gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.034,t+.018);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.25);
+      osc.connect(gain);gain.connect(audioContext.destination);osc.start(t);osc.stop(t+.26)
+    }
+  }catch{ /* The duck still speaks visually when the device blocks audio. */ }
+}
+$("sound").onclick=()=>{
+  muted=!muted;
+  const label=muted?"Unmute horn":"Mute horn";
+  $("sound").title=label;$("sound").setAttribute("aria-label",label);
+  $("waves").setAttribute("d",muted?"M16 9l6 6m0-6-6 6":"M16 8q4 4 0 8m3-11q6 7 0 14");
+};
+function setMessage(title,hint,tone=""){
+  if($("callout").textContent!==title)$("callout").textContent=title;
+  if($("hint").textContent!==hint)$("hint").textContent=hint;
+  $("callout").dataset.tone=tone
+}
+function brakeCue(){
+  if(outcome||braking||speed<=0)return false;
+  const velocity=speed/3.6;
+  // Even an immediate stop on the cue should land just inside the green zone.
+  return goal-position-velocity**2/(2*deceleration)<=halfZone-1.5;
+}
+function instruments(){
+  $("brake").classList.toggle("cue",brakeCue());
+  const left=goal-position,gear=Math.min(5,1+Math.floor(speed/34));
+  const engine=speed<=0?850:Math.round(900+speed*134/(1+(gear-1)*.84)+(gas?660:0));
+  show([Math.round(speed),engine,87,0]);
+  $("arcSpeed").textContent=Math.round(speed)+" km/h";
+  $("gear").textContent=speed>0?"Gear "+gear:"Parked";
+  $("distance").textContent=outcome==="win"?"Delivered":left< -halfZone?"Past the pond":Math.abs(left)<=halfZone?"In the zone":Math.ceil(left)+" m to go";
+  $("carpos").style.left=100*clamp(position/(goal+halfZone+8),0,1)+"%";
+  $("pedals").hidden=!!outcome;$("again").hidden=!outcome;
+  if(outcome){
+    const win=outcome==="win";
+    $("again").textContent=win?"Next duck":"Try again";
+    setMessage(win?"Duck delivered. No tip.":"You missed the pond.",win?"Off by "+Math.abs(left).toFixed(1)+" m. Your passenger paid in feathers.":"The duck has requested a different driver.",win?"brake":"miss");
+  }else if(braking&&speed>0){
+    setMessage("Braking…","Keep holding until the wheels stop.");
+  }else if(brakeCue()){
+    setMessage("Brake now!","Hold the brake until the car stops.","brake");
+  }else if(speed>0){
+    setMessage(gas?"Keep going!":"Coasting…",speed>=100?"Your duck has entered sport mode.":"Watch for the brake signal.");
+  }else if(position>0){
+    setMessage("A little farther.","Hold Gas again. Your passenger is still dry.");
+  }else setMessage("Hold Gas to get rolling.","Brake when prompted. Honking is encouraged.");
+}
+function finish(result,now){
+  outcome=result;finishTime=now;speed=0;releaseAll();
+  if(result==="win"){deliveries++;$("delivered").textContent=deliveries+" delivered"}
+}
+function tick(now){
+  frame=0;if(!arcade)return;
+  const dt=lastTime?clamp((now-lastTime)/1000,0,.06):0;
+  lastTime=now;
+  if(!outcome){
+    const before=speed/3.6;
+    const a=braking?-deceleration:gas?8.6-.014*speed:-2.7;
+    const after=clamp(before+a*dt,0,200/3.6);
+    position+=(before+after)*.5*dt;speed=after*3.6;
+    if(position>goal+halfZone)finish("miss",now);
+    else if(speed===0&&Math.abs(goal-position)<=halfZone)finish("win",now);
+  }
+  if(now-lastUpdate>35||speed===0){instruments();lastUpdate=now}
+  paint(now);
+  if(speed>0||gas||now<talkUntil+60||(outcome==="win"&&now<finishTime+1860)){
+    frame=requestAnimationFrame(tick);
+  }else lastTime=0;
+}
+function animate(){if(arcade&&!frame)frame=requestAnimationFrame(tick)}
+const held={gas:new Set(),brake:new Set()};
+function pedals(){
+  braking=held.brake.size>0;
+  gas=held.gas.size>0&&!braking;
+  $("gas").classList.toggle("pressed",gas);$("brake").classList.toggle("pressed",braking);
+  if(!outcome)animate()
+}
+function releaseAll(){held.gas.clear();held.brake.clear();pedals()}
+for(const id of ["gas","brake"]){
+  const button=$(id);
+  button.onpointerdown=e=>{
+    if(outcome||!arcade||e.button!==0)return;
+    button.setPointerCapture(e.pointerId);held[id].add(e.pointerId);pedals()
+  };
+  button.onpointerup=button.onlostpointercapture=button.onpointercancel=e=>{held[id].delete(e.pointerId);pedals()};
+  button.oncontextmenu=e=>e.preventDefault();
+  // The result button can appear under a held pedal before the finger lifts.
+  button.addEventListener("touchend",e=>e.preventDefault(),{passive:false});
+  button.onclick=e=>{
+    if(e.detail!==0||outcome||!arcade||performance.now()-lastKeyUp<90)return;
+    const token=Symbol();held[id].add(token);pedals();
+    setTimeout(()=>{held[id].delete(token);pedals()},id==="gas"?600:3000)
+  };
+}
+let lastKeyUp=-100;
+function keyPedal(e){
+  if(e.code==="ArrowUp"||e.code==="KeyW")return "gas";
+  if(e.code==="ArrowDown"||e.code==="KeyS")return "brake";
+  if(["Space","Enter"].includes(e.code)&&["gas","brake"].includes(e.target.id))return e.target.id;
+}
+window.addEventListener("keydown",e=>{
+  if(!arcade||e.metaKey||e.ctrlKey||e.altKey)return;
+  const id=keyPedal(e);
+  if(id){e.preventDefault();if(!outcome){held[id].add(e.code);pedals()}}
+  else if(e.code==="KeyH"&&!e.repeat)honk()
+});
+window.addEventListener("keyup",e=>{
+  for(const id of ["gas","brake"]){
+    if(held[id].delete(e.code)){lastKeyUp=performance.now();pedals()}
+  }
+});
+window.addEventListener("blur",releaseAll);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseAll();lastTime=0}});
+function resetDrive(){
+  releaseAll();speed=0;position=0;lastTime=0;outcome="";talkUntil=0;honks=0;
+  $("zone").style.left=(goal-halfZone)/(goal+halfZone+8)*100+"%";
+  $("zone").style.width=2*halfZone/(goal+halfZone+8)*100+"%";
+  instruments();paint(performance.now());
+}
+function resizeRoad(){
+  if(!arcade)return;
+  width=clamp(Math.round(canvas.clientWidth*132/canvas.clientHeight),185,760);
+  canvas.width=width;canvas.height=132;ctx.imageSmoothingEnabled=false;
+  paint(performance.now());
+}
+function switchView(drive){
+  if(arcade===drive)return;
+  stop();arcade=drive;releaseAll();
+  document.body.classList.toggle("arc",drive);
+  for(const id of ["arcade","pit","sound"])$(id).hidden=!drive;
+  $("driveView").setAttribute("aria-pressed",String(drive));
+  $("testView").setAttribute("aria-pressed",String(!drive));
+  if(drive){$("hornLabel").textContent="Honk";resizeRoad();resetDrive()}
+  else {cancelAnimationFrame(frame);frame=0;preview()}
+}
+$("honk").onclick=honk;
+$("again").onclick=()=>{
+  if(outcome==="win")goal=[160,210,135,250,180][deliveries%5];
+  resetDrive();$("gas").focus({preventScroll:true})
+};
+$("restart").onclick=resetDrive;
+$("testView").onclick=()=>switchView(false);
+$("driveView").onclick=()=>switchView(true);
+new ResizeObserver(resizeRoad).observe(canvas);
+</script>
+</body>
+</html>

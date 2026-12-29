@@ -1,0 +1,16 @@
+[
+  {"command":"ATZ","chunks":[[0,"ATZ\rELM327 v1.5\r>"]]},
+  {"command":"ATE0","chunks":[[0,"ATE0\rOK\r>"]]},
+  {"command":"ATH1","chunks":[[0,"OK\r>"]]},
+  {"command":"ATL0","chunks":[[0,"OK\r>"]]},
+  {"command":"AT RV","chunks":[[0,"12.6V\r>"]]},
+  {"command":"ATTP6","chunks":[[0,"OK\r>"]]},
+  {"command":"0100","chunks":[[0,"7E8 06 41 00 00 18 00 00\r>"]]},
+  {"command":"0100","chunks":[[0,"7E8 06 41 00 00 18 00 00\r>"]]},
+  {"command":"0600","chunks":[[0,"NO DATA\r>"]]},
+  {"command":"0900","chunks":[[0,"NO DATA\r>"]]},
+  {"command":"010C","chunks":[[25,"7E8 04 41 0C 1A"],[10," F8\r>"]]},
+  {"command":"010D","chunks":[[0,"NO DATA\r>"]]},
+  {"command":"010D","chunks":[[15,"7E8 03 41 0D 2A\r>"]]},
+  {"command":"ATZ","chunks":[]}
+]

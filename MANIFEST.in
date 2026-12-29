@@ -1,0 +1,6 @@
+include CHANGELOG.md README.md MAINTAINING.md ROADMAP.md CONTRIBUTING.md
+recursive-include examples *.py *.json
+recursive-include integration *.py *.txt
+recursive-include tests *.py
+include tools/verify_dist.py
+include dashboard/obd-replay.html

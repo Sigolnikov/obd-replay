@@ -1,0 +1,6 @@
+[
+  {"command": "ATZ", "chunks": [[0, "ATZ\r\rELM327 v1.5\r\r>"]]},
+  {"command": "0100", "chunks": [[0, "SEARCHING...\r"], [850, "41 00 BE 3E B8 13\r\r>"]]},
+  {"command": "010C", "chunks": []},
+  {"command": "010D", "chunks": [[15, "  41  0D\t2A \r\n"], [5, "\r>"]]}
+]

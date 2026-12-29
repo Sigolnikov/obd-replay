@@ -1,0 +1,38 @@
+name: Replay tests
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+      - run: python -m examples.replay
+      - run: python -m obd_replay run
+
+  client-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build twine -r integration/requirements.txt
+      - run: python -m unittest discover -s integration -v
+      - run: python tools/verify_dist.py --output dist/verified
+      - run: python -m twine check --strict dist/verified/*.whl dist/verified/*.tar.gz
+      - run: cd dist/verified && sha256sum --check SHA256SUMS
